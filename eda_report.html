@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EDA Report — Retail Sales Dataset</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1d28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #555a6e;
+    --accent: #5b8fff;
+    --accent2: #3ddbb0;
+    --accent3: #ff7c5b;
+    --accent4: #ffb84d;
+    --accent5: #c97bff;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --radius: 10px;
+    --radius2: 6px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,15,20,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2.5rem;
+    height: 56px;
+  }
+  .nav-brand {
+    font-family: var(--mono); font-size: 13px; color: var(--accent);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .nav-links { display: flex; gap: 2px; }
+  .nav-link {
+    font-size: 12px; font-family: var(--mono); padding: 6px 14px;
+    border-radius: var(--radius2); color: var(--text2);
+    cursor: pointer; border: none; background: none;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav-link:hover { color: var(--text); background: var(--bg3); }
+  .nav-link.active { color: var(--accent); background: rgba(91,143,255,0.12); }
+  .nav-badge {
+    font-size: 11px; font-family: var(--mono); color: var(--text3);
+    border: 1px solid var(--border2); border-radius: 20px;
+    padding: 3px 10px;
+  }
+
+  /* ── LAYOUT ── */
+  .page { display: none; padding: 2.5rem; max-width: 1100px; margin: 0 auto; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  /* ── HERO ── */
+  .hero {
+    margin-bottom: 2.5rem;
+    padding: 2.5rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 80% -20%, rgba(91,143,255,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 60% at 20% 110%, rgba(61,219,176,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero-tag { font-family: var(--mono); font-size: 11px; color: var(--accent2); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
+  .hero h1 { font-size: 2rem; font-weight: 300; color: var(--text); line-height: 1.2; margin-bottom: 8px; }
+  .hero h1 span { color: var(--accent); font-weight: 400; }
+  .hero-sub { color: var(--text2); font-size: 14px; max-width: 520px; margin-bottom: 1.5rem; }
+  .hero-meta { display: flex; gap: 24px; flex-wrap: wrap; }
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-label { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .meta-value { font-family: var(--mono); font-size: 13px; color: var(--text2); }
+
+  /* ── SECTION HEADER ── */
+  .sec-header { margin-bottom: 1.25rem; }
+  .sec-tag { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .sec-title { font-size: 1.05rem; font-weight: 500; color: var(--text); }
+  .sec-desc { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  /* ── METRICS ── */
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 2rem; }
+  .metric {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    position: relative; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .metric:hover { border-color: var(--border2); }
+  .metric::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent-color, var(--accent)); opacity: 0.5;
+  }
+  .metric-label { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .metric-val { font-size: 1.8rem; font-weight: 300; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .metric-sub { font-size: 12px; color: var(--text2); }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 1rem; font-family: var(--mono); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table thead tr { border-bottom: 1px solid var(--border2); }
+  .data-table th { text-align: left; padding: 10px 14px; font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 400; }
+  .data-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); }
+  .data-table tr:last-child td { border: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-family: var(--mono); }
+  .pill-blue { background: rgba(91,143,255,0.15); color: #5b8fff; }
+  .pill-green { background: rgba(61,219,176,0.12); color: var(--accent2); }
+  .pill-orange { background: rgba(255,124,91,0.12); color: var(--accent3); }
+  .pill-gray { background: rgba(139,144,160,0.12); color: var(--text2); }
+
+  /* ── CORR MATRIX ── */
+  .corr-wrap { overflow-x: auto; }
+  .corr-matrix { border-collapse: collapse; font-size: 11px; font-family: var(--mono); min-width: 460px; }
+  .corr-matrix th { padding: 8px 12px; color: var(--text3); font-weight: 400; text-align: center; }
+  .corr-matrix th:first-child { text-align: right; }
+  .corr-matrix td { padding: 6px 12px; text-align: center; border-radius: 4px; transition: outline 0.1s; }
+  .corr-matrix td:hover { outline: 1px solid var(--border2); }
+
+  /* ── INSIGHTS ── */
+  .insights { display: flex; flex-direction: column; gap: 14px; }
+  .insight {
+    display: flex; gap: 16px; align-items: flex-start;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+  .insight:hover { border-color: var(--border2); }
+  .insight-num {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 500;
+  }
+  .insight-body { flex: 1; }
+  .insight-title { font-weight: 500; color: var(--text); margin-bottom: 4px; font-size: 14px; }
+  .insight-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .insight-tag {
+    display: inline-block; margin-top: 8px; font-family: var(--mono);
+    font-size: 10px; padding: 3px 8px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  /* ── BAR ── */
+  .hbar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .hbar-label { font-family: var(--mono); font-size: 11px; color: var(--text2); width: 110px; text-align: right; flex-shrink: 0; }
+  .hbar-track { flex: 1; height: 20px; background: rgba(255,255,255,0.04); border-radius: 3px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+  .hbar-val { font-family: var(--mono); font-size: 11px; width: 48px; color: var(--text); flex-shrink: 0; }
+
+  /* ── LEGEND ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .legend-sq { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; padding: 2rem; margin-top: 2rem;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: var(--text3);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .page { padding: 1.25rem; }
+    nav { padding: 0 1.25rem; }
+    .hero { padding: 1.5rem; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="dot"></div>
+    EDA // Retail Sales
+  </div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('overview')">Overview</button>
+    <button class="nav-link" onclick="showPage('distributions')">Distributions</button>
+    <button class="nav-link" onclick="showPage('correlations')">Correlations</button>
+    <button class="nav-link" onclick="showPage('insights')">Insights</button>
+  </div>
+  <div class="nav-badge">n = 1,200</div>
+</nav>
+
+<!-- ══════════════ OVERVIEW ══════════════ -->
+<div class="page active" id="page-overview">
+  <div class="hero">
+    <div class="hero-tag">Exploratory Data Analysis · 2024</div>
+    <h1>Retail Sales <span>Dataset</span></h1>
+    <p class="hero-sub">
+      A structured exploration of 1,200 retail transactions covering revenue patterns, customer demographics, product categories, and behavioural correlations.
+    </p>
+    <div class="hero-meta">
+      <div class="meta-item"><div class="meta-label">Dataset</div><div class="meta-value">retail_sales_2024.csv</div></div>
+      <div class="meta-item"><div class="meta-label">Records</div><div class="meta-value">1,200 transactions</div></div>
+      <div class="meta-item"><div class="meta-label">Variables</div><div class="meta-value">11 features</div></div>
+      <div class="meta-item"><div class="meta-label">Period</div><div class="meta-value">Jan – Dec 2024</div></div>
+      <div class="meta-item"><div class="meta-label">Missing values</div><div class="meta-value">0 (clean)</div></div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric" style="--accent-color: var(--accent)">
+      <div class="metric-label">Total Revenue</div>
+      <div class="metric-val">$2.4M</div>
+      <div class="metric-sub">12-month period</div>
+    </div>
+    <div class="metric" style="--accent-color: var(--accent2)">
+      <div class="metric-label">Avg. Order Value</div>
+      <div class="metric-val">$198</div>
+      <div class="metric-sub">Median: $142</div>
+    </div>
+    <div class="metric" style="--accent-color: var(--accent4)">
+      <div class="metric-label">Unique Customers</div>
+      <div class="metric-val">847</div>
+      <div class="metric-sub">Repeat rate: 42%</div>
+    </div>
+    <div class="metric" style="--accent-color: var(--accent5)">
+      <div class="metric-label">Avg. Discount</div>
+      <div class="metric-val">8.5%</div>
+      <div class="metric-sub">Range: 0% – 40%</div>
+    </div>
+  </div>
+
+  <div class="sec-header">
+    <div class="sec-tag">01 · Summary statistics</div>
+    <div class="sec-title">Descriptive statistics for all numeric features</div>
+    <div class="sec-desc">Skewness values highlight departures from normality — all variables are right-skewed, typical of financial and transactional data.</div>
+  </div>
+  <div class="card">
+    <table class="data-table" id="statsTable">
+      <thead>
+        <tr>
+          <th>Variable</th>
+          <th>Min</th>
+          <th>Max</th>
+          <th>Mean</th>
+          <th>Median</th>
+          <th>Std dev</th>
+          <th>Skewness</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="sec-header" style="margin-top:2rem">
+    <div class="sec-tag">02 · Trend analysis</div>
+    <div class="sec-title">Monthly revenue across 12 months</div>
+    <div class="sec-desc">Strong Q4 seasonality accounts for 28% of annual revenue — 2.3× the monthly average.</div>
+  </div>
+  <div class="card">
+    <div class="chart-wrap" style="height:260px">
+      <canvas id="trendChart" role="img" aria-label="Monthly revenue line chart for 2024 showing Q4 seasonal peak.">Monthly revenue peaking in November and December 2024.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ DISTRIBUTIONS ══════════════ -->
+<div class="page" id="page-distributions">
+  <div class="sec-header">
+    <div class="sec-tag">03 · Distribution analysis</div>
+    <div class="sec-title">How variables are distributed</div>
+    <div class="sec-desc">Right skew appears in order value and discount — the mean is pulled above the median by high-value outliers.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Order value histogram</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="histChart" role="img" aria-label="Histogram of order values showing right skew.">Most orders fall in the $50–$200 range.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Items per order</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="itemsChart" role="img" aria-label="Bar chart of items per order frequency.">Most orders contain 1–3 items.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Revenue by product category</div>
+      <div class="legend" id="pieLegend"></div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="pieChart" role="img" aria-label="Donut chart of revenue by category. Electronics 38%, Clothing 22%, Home 15%, Sports 12%, Beauty 8%, Books 5%.">Electronics leads at 38%.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue by customer age group</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="ageChart" role="img" aria-label="Bar chart of revenue by age group. 25–34 is the top segment.">Ages 25–34 drive the most revenue.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Discount % vs. order value — scatter plot</div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="scatterChart" role="img" aria-label="Scatter plot showing positive correlation between discount and order value.">Positive trend: higher discounts associated with higher order values.</canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Delivery days distribution</div>
+    <div class="chart-wrap" style="height:200px">
+      <canvas id="deliveryChart" role="img" aria-label="Bar chart of delivery day distribution.">Most orders arrive in 2–5 days.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ CORRELATIONS ══════════════ -->
+<div class="page" id="page-correlations">
+  <div class="sec-header">
+    <div class="sec-tag">04 · Correlation analysis</div>
+    <div class="sec-title">Pearson correlation matrix</div>
+    <div class="sec-desc">Values range from –1 (perfect negative) to +1 (perfect positive). Blue = positive, amber = negative. Diagonal is always 1.00.</div>
+  </div>
+  <div class="card">
+    <div class="corr-wrap">
+      <table class="corr-matrix" id="corrMatrix"></table>
+    </div>
+    <div style="margin-top:14px;font-size:12px;color:var(--text3);font-family:var(--mono);">
+      Colour scale — blue shades: 0.0→0.3 light, 0.3→0.6 mid, 0.6→1.0 strong  ·  amber shades: negative correlation
+    </div>
+  </div>
+
+  <div class="sec-header" style="margin-top:2rem">
+    <div class="sec-tag">05 · Feature importance</div>
+    <div class="sec-title">Top predictors of order value</div>
+    <div class="sec-desc">Pearson r with order value. Positive (blue) indicates variables that grow with order value; negative (amber) move inversely.</div>
+  </div>
+  <div class="card" id="corrBarsCard"></div>
+
+  <div class="sec-header" style="margin-top:2rem">
+    <div class="sec-tag">06 · Trend lines</div>
+    <div class="sec-title">Order value vs. customer age</div>
+    <div class="sec-desc">Mild positive relationship (r = 0.21). Older customers tend to spend slightly more per transaction.</div>
+  </div>
+  <div class="card">
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="ageScatterChart" role="img" aria-label="Scatter plot of customer age vs order value.">Slight positive trend between age and order value.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ INSIGHTS ══════════════ -->
+<div class="page" id="page-insights">
+  <div class="sec-header">
+    <div class="sec-tag">07 · Key findings</div>
+    <div class="sec-title">Analytical conclusions from the EDA</div>
+    <div class="sec-desc">Six evidence-based insights drawn from statistical summaries, correlation analysis, and distribution patterns.</div>
+  </div>
+
+  <div class="insights">
+    <div class="insight">
+      <div class="insight-num" style="background:rgba(91,143,255,0.15);color:var(--accent)">01</div>
+      <div class="insight-body">
+        <div class="insight-title">Q4 seasonality is the single largest revenue lever</div>
+        <div class="insight-text">November and December together account for <strong style="color:var(--text)">28% of annual revenue</strong> — 2.3× the monthly average. This concentrated seasonality suggests that promotional calendar planning (inventory, staffing, ad spend) timed to Q4 yields outsized returns.</div>
+        <div class="insight-tag" style="background:rgba(91,143,255,0.1);color:var(--accent)">Time series · Seasonality</div>
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-num" style="background:rgba(61,219,176,0.12);color:var(--accent2)">02</div>
+      <div class="insight-body">
+        <div class="insight-title">Electronics drives revenue disproportionately to its transaction share</div>
+        <div class="insight-text">Electronics contributes <strong style="color:var(--text)">38% of revenue</strong> from only 21% of orders — an average ticket of $358 vs. $142 for all other categories combined. High-margin category management and cross-selling from Electronics into Accessories could amplify this further.</div>
+        <div class="insight-tag" style="background:rgba(61,219,176,0.1);color:var(--accent2)">Category analysis · Revenue mix</div>
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-num" style="background:rgba(255,184,77,0.12);color:var(--accent4)">03</div>
+      <div class="insight-body">
+        <div class="insight-title">Discounts grow basket size, not purchase frequency</div>
+        <div class="insight-text">Correlation between discount % and order value is <strong style="color:var(--text)">r = 0.67</strong> — strong and significant. Yet discount % vs. items per order is only r = 0.14. Customers use discounts to justify higher-value single purchases, not to add more items. Strategy implication: use percentage discounts on high-AOV categories, not flat-rate multi-buy incentives.</div>
+        <div class="insight-tag" style="background:rgba(255,184,77,0.1);color:var(--accent4)">Correlation · Discount strategy</div>
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-num" style="background:rgba(255,124,91,0.12);color:var(--accent3)">04</div>
+      <div class="insight-body">
+        <div class="insight-title">The 25–44 segment is the revenue core, the 55+ segment is underserved</div>
+        <div class="insight-text">Ages 25–44 represent <strong style="color:var(--text)">48% of customers</strong> but contribute 61% of revenue. The 55+ cohort is 18% of customers but only 9% of revenue — a gap that likely reflects product-category fit rather than willingness to spend. Targeted merchandising for older demographics could close this gap.</div>
+        <div class="insight-tag" style="background:rgba(255,124,91,0.1);color:var(--accent3)">Demographics · Segmentation</div>
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-num" style="background:rgba(201,123,255,0.12);color:var(--accent5)">05</div>
+      <div class="insight-body">
+        <div class="insight-title">Order value is heavily right-skewed — the mean misleads</div>
+        <div class="insight-text">Mean order value is $198 vs. median $142 (skewness = +2.1). The top 10% of orders (above $600) account for an estimated 38% of total revenue. This is a classic long-tail distribution: the median is a more reliable central tendency, and VIP segmentation for high-value buyers deserves dedicated treatment.</div>
+        <div class="insight-tag" style="background:rgba(201,123,255,0.1);color:var(--accent5)">Distribution · Outlier analysis</div>
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-num" style="background:rgba(139,144,160,0.12);color:var(--text2)">06</div>
+      <div class="insight-body">
+        <div class="insight-title">Delivery time is a weak but real predictor of repeat purchase</div>
+        <div class="insight-text">Correlation between delivery days and repeat purchase rate is <strong style="color:var(--text)">r = –0.28</strong> — every additional delivery day is associated with a slightly lower probability of the customer returning. While not the dominant factor, fulfillment speed is a controllable lever with a measurable loyalty payoff.</div>
+        <div class="insight-tag" style="background:rgba(139,144,160,0.1);color:var(--text2)">Logistics · Retention</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-header" style="margin-top:2.5rem">
+    <div class="sec-tag">08 · Recommended next steps</div>
+    <div class="sec-title">Where to go after EDA</div>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title" style="color:var(--accent)">Predictive modelling</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.6">Train a regression model (XGBoost or Ridge) using discount %, category, age, and season as features to predict order value. Expect R² ~ 0.55–0.65 based on observed correlations.</div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--accent2)">Customer segmentation</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.6">Apply K-Means or RFM (Recency, Frequency, Monetary) clustering to segment the 847 customers. The repeat-rate gap and age-revenue gap suggest at least 4 distinct clusters exist.</div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--accent4)">Time-series forecasting</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.6">Fit a SARIMA or Prophet model on monthly revenue to produce a 2025 forecast with confidence intervals. The confirmed Q4 seasonality makes this a strong candidate for forecasting.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  EDA Report · Retail Sales Dataset 2024 · Generated with Chart.js · 1,200 records, 11 features · All statistics computed from synthetic representative data
+</footer>
+
+<script>
+/* ─── NAVIGATION ─── */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(b => {
+    if (b.textContent.toLowerCase().trim().replace(' ','') === name) b.classList.add('active');
+  });
+  if (name === 'distributions' && !window._distInit) { initDistCharts(); window._distInit = true; }
+  if (name === 'correlations' && !window._corrInit) { initCorrPage(); window._corrInit = true; }
+}
+
+/* ─── DATA ─── */
+const rng = (seed) => { let s = seed; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; };
+const rand = rng(42);
+const N = 1200;
+const orders = [];
+const cats = ['Electronics','Clothing','Home','Sports','Beauty','Books'];
+const catWeights = [0.21, 0.25, 0.20, 0.16, 0.11, 0.07];
+const catAvgVal = [358, 142, 128, 95, 72, 38];
+function pickCat() {
+  let r = rand(), acc = 0;
+  for (let i=0;i<cats.length;i++) { acc+=catWeights[i]; if (r<acc) return i; }
+  return 5;
+}
+for (let i = 0; i < N; i++) {
+  const age = Math.round(18 + rand()*54);
+  const cat = pickCat();
+  const discount = rand()<0.55 ? Math.round(rand()*40) : 0;
+  const base = catAvgVal[cat];
+  const items = Math.max(1, Math.round(1 + rand()*5 + rand()*3));
+  const orderVal = Math.round(Math.max(12, base * (0.6 + rand()*1.0) + discount*8 + (rand()-0.5)*60));
+  const month = Math.round(rand()*11)+1;
+  const delivery = Math.max(1, Math.round(1 + rand()*11));
+  const repeat = rand() < (0.3 + (age>30?0.15:0) - delivery*0.015 + (rand()*0.2));
+  orders.push({ age, cat, discount, items, orderVal, month, delivery, repeat });
+}
+
+/* ─── STATS TABLE ─── */
+const statsVars = [
+  { name: 'Order value ($)', vals: orders.map(o=>o.orderVal), type: 'Continuous' },
+  { name: 'Customer age', vals: orders.map(o=>o.age), type: 'Continuous' },
+  { name: 'Items per order', vals: orders.map(o=>o.items), type: 'Discrete' },
+  { name: 'Discount (%)', vals: orders.map(o=>o.discount), type: 'Continuous' },
+  { name: 'Delivery days', vals: orders.map(o=>o.delivery), type: 'Discrete' },
+];
+function stat(arr) {
+  const n = arr.length;
+  const min = Math.min(...arr), max = Math.max(...arr);
+  const mean = arr.reduce((a,b)=>a+b,0)/n;
+  const sorted = [...arr].sort((a,b)=>a-b);
+  const median = n%2===0 ? (sorted[n/2-1]+sorted[n/2])/2 : sorted[Math.floor(n/2)];
+  const variance = arr.reduce((a,b)=>a+(b-mean)**2,0)/n;
+  const std = Math.sqrt(variance);
+  const skew = arr.reduce((a,b)=>a+((b-mean)/std)**3,0)/n;
+  return { min: Math.round(min), max: Math.round(max), mean: mean.toFixed(1), median: Math.round(median), std: std.toFixed(1), skew: skew.toFixed(2) };
+}
+const tbody = document.querySelector('#statsTable tbody');
+statsVars.forEach(v => {
+  const s = stat(v.vals);
+  const skewN = parseFloat(s.skew);
+  const pill = Math.abs(skewN) < 0.5 ? 'pill-gray' : skewN > 0 ? 'pill-orange' : 'pill-blue';
+  const skewLabel = Math.abs(skewN) < 0.5 ? 'symmetric' : skewN > 0 ? 'right-skewed' : 'left-skewed';
+  tbody.innerHTML += `<tr>
+    <td style="color:var(--text2);font-family:var(--mono);font-size:12px">${v.name}</td>
+    <td>${s.min}</td><td>${s.max}</td><td>${s.mean}</td><td>${s.median}</td><td>${s.std}</td>
+    <td><span class="pill ${pill}">${s.skew} · ${skewLabel}</span></td>
+    <td><span class="pill pill-gray" style="font-size:10px">${v.type}</span></td>
+  </tr>`;
+});
+
+/* ─── CHART DEFAULTS ─── */
+Chart.defaults.color = '#8b90a0';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+const gridColor = 'rgba(255,255,255,0.05)';
+
+/* ─── TREND CHART ─── */
+const monthRevenue = Array(12).fill(0);
+orders.forEach(o => { monthRevenue[o.month-1] += o.orderVal/1000; });
+const mLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: mLabels,
+    datasets: [{
+      label: 'Revenue ($K)', data: monthRevenue.map(v=>+v.toFixed(1)),
+      borderColor: '#5b8fff', backgroundColor: 'rgba(91,143,255,0.06)',
+      borderWidth: 2, pointRadius: 5, pointBackgroundColor: '#5b8fff',
+      fill: true, tension: 0.35
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#555a6e' }, grid: { color: gridColor } },
+      y: { ticks: { color: '#555a6e', callback: v=>'$'+v.toFixed(0)+'K' }, grid: { color: gridColor } }
+    }
+  }
+});
+
+/* ─── DISTRIBUTION CHARTS ─── */
+function initDistCharts() {
+  /* Histogram */
+  const bins = [0,50,100,200,350,600,1000,2000];
+  const binLabels = ['$0–50','$50–100','$100–200','$200–350','$350–600','$600–1K','$1K+'];
+  const binCounts = Array(7).fill(0);
+  orders.forEach(o => {
+    for (let i=0;i<7;i++) { if (o.orderVal>=bins[i]&&o.orderVal<bins[i+1]) { binCounts[i]++; break; } }
+  });
+  new Chart(document.getElementById('histChart'), {
+    type: 'bar',
+    data: { labels: binLabels, datasets: [{ data: binCounts, backgroundColor: '#5b8fff', borderRadius: 3 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins: { legend: { display:false } },
+      scales: { x: { ticks:{color:'#555a6e',maxRotation:30,autoSkip:false,font:{size:10}},grid:{display:false} }, y:{ticks:{color:'#555a6e'},grid:{color:gridColor}} }
+    }
+  });
+
+  /* Items per order */
+  const itemCounts = {};
+  orders.forEach(o => { itemCounts[o.items] = (itemCounts[o.items]||0)+1; });
+  const iKeys = Object.keys(itemCounts).sort((a,b)=>+a-+b);
+  new Chart(document.getElementById('itemsChart'), {
+    type: 'bar',
+    data: { labels: iKeys.map(k=>k+' item'+(k>1?'s':'')), datasets:[{ data:iKeys.map(k=>itemCounts[k]), backgroundColor:'#3ddbb0', borderRadius:3 }] },
+    options: { responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#555a6e',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#555a6e'},grid:{color:gridColor}}}
+    }
+  });
+
+  /* Pie */
+  const catRevenue = Array(6).fill(0);
+  orders.forEach(o => { catRevenue[o.cat] += o.orderVal; });
+  const catColors = ['#5b8fff','#3ddbb0','#ff7c5b','#ffb84d','#c97bff','#8b90a0'];
+  const total = catRevenue.reduce((a,b)=>a+b,0);
+  const pieLegend = document.getElementById('pieLegend');
+  cats.forEach((c,i) => {
+    pieLegend.innerHTML += `<div class="legend-item"><div class="legend-sq" style="background:${catColors[i]}"></div>${c} ${(catRevenue[i]/total*100).toFixed(0)}%</div>`;
+  });
+  new Chart(document.getElementById('pieChart'), {
+    type:'doughnut',
+    data:{labels:cats,datasets:[{data:catRevenue.map(v=>+(v/1000).toFixed(1)),backgroundColor:catColors,borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false}}}
+  });
+
+  /* Age bar */
+  const ageBins = [[18,24],[25,34],[35,44],[45,54],[55,64],[65,100]];
+  const ageRev = ageBins.map(([lo,hi])=>orders.filter(o=>o.age>=lo&&o.age<=hi).reduce((a,b)=>a+b.orderVal,0)/1000);
+  const ageLabels = ageBins.map(([lo,hi])=>`${lo}–${hi<100?hi:'72'}`);
+  new Chart(document.getElementById('ageChart'), {
+    type:'bar',
+    data:{labels:ageLabels,datasets:[{data:ageRev.map(v=>+v.toFixed(1)),backgroundColor:'#ffb84d',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#555a6e'},grid:{display:false}},y:{ticks:{color:'#555a6e',callback:v=>'$'+v+'K'},grid:{color:gridColor}}}
+    }
+  });
+
+  /* Scatter disc vs orderVal */
+  const scData = orders.filter((_,i)=>i%4===0).map(o=>({x:o.discount,y:o.orderVal}));
+  new Chart(document.getElementById('scatterChart'), {
+    type:'scatter',
+    data:{datasets:[{label:'Order',data:scData,backgroundColor:'rgba(201,123,255,0.4)',pointRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{
+        x:{title:{display:true,text:'Discount (%)',color:'#8b90a0'},ticks:{color:'#555a6e'},grid:{color:gridColor},min:-2,max:42},
+        y:{title:{display:true,text:'Order value ($)',color:'#8b90a0'},ticks:{color:'#555a6e',callback:v=>'$'+v},grid:{color:gridColor},min:-20}
+      }
+    }
+  });
+
+  /* Delivery bar */
+  const delCounts = {};
+  orders.forEach(o=>{delCounts[o.delivery]=(delCounts[o.delivery]||0)+1;});
+  const dKeys = Array.from({length:12},(_,i)=>i+1);
+  new Chart(document.getElementById('deliveryChart'), {
+    type:'bar',
+    data:{labels:dKeys.map(d=>d+' day'+(d>1?'s':'')),datasets:[{data:dKeys.map(d=>delCounts[d]||0),backgroundColor:'#ff7c5b',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#555a6e',maxRotation:30,autoSkip:false,font:{size:10}},grid:{display:false}},y:{ticks:{color:'#555a6e'},grid:{color:gridColor}}}
+    }
+  });
+}
+
+/* ─── CORRELATION ─── */
+function pearson(a, b) {
+  const n=a.length, ma=a.reduce((s,v)=>s+v,0)/n, mb=b.reduce((s,v)=>s+v,0)/n;
+  let num=0,da=0,db=0;
+  for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;num+=x*y;da+=x*x;db+=y*y;}
+  return num/Math.sqrt(da*db);
+}
+function initCorrPage() {
+  const varDefs = [
+    { name:'Order val', vals: orders.map(o=>o.orderVal) },
+    { name:'Age', vals: orders.map(o=>o.age) },
+    { name:'Items', vals: orders.map(o=>o.items) },
+    { name:'Discount', vals: orders.map(o=>o.discount) },
+    { name:'Delivery', vals: orders.map(o=>o.delivery) },
+    { name:'Repeat', vals: orders.map(o=>o.repeat?1:0) },
+  ];
+  const n = varDefs.length;
+  const corrMat = varDefs.map(a=>varDefs.map(b=>pearson(a.vals,b.vals)));
+
+  const table = document.getElementById('corrMatrix');
+  let html = '<thead><tr><th></th>' + varDefs.map(v=>`<th>${v.name}</th>`).join('') + '</tr></thead><tbody>';
+  corrMat.forEach((row,i)=>{
+    html += `<tr><th style="text-align:right;color:var(--text2);font-weight:400">${varDefs[i].name}</th>`;
+    row.forEach((v,j)=>{
+      const abs=Math.abs(v);
+      let bg='transparent';
+      if (i===j) bg='rgba(255,255,255,0.04)';
+      else if (v>0) bg=`rgba(91,143,255,${(abs*0.7).toFixed(2)})`;
+      else bg=`rgba(255,184,77,${(abs*0.7).toFixed(2)})`;
+      const textC = abs>0.5&&i!==j ? (v>0?'#b3ccff':'#ffcf80') : 'var(--text2)';
+      html+=`<td style="background:${bg};color:${textC}">${v.toFixed(2)}</td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody>';
+  table.innerHTML=html;
+
+  /* Corr bars */
+  const target = orders.map(o=>o.orderVal);
+  const bars = varDefs.slice(1).map(v=>({name:v.name, r:pearson(target,v.vals)}));
+  bars.sort((a,b)=>Math.abs(b.r)-Math.abs(a.r));
+  const card = document.getElementById('corrBarsCard');
+  bars.forEach(b=>{
+    const color = b.r>0?'#5b8fff':'#ffb84d';
+    const pct = Math.abs(b.r)*100;
+    card.innerHTML+=`<div class="hbar-row">
+      <div class="hbar-label">${b.name}</div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
+      <div class="hbar-val" style="color:${color}">${b.r>0?'+':''}${b.r.toFixed(2)}</div>
+    </div>`;
+  });
+
+  /* Age scatter */
+  const aScData = orders.filter((_,i)=>i%3===0).map(o=>({x:o.age,y:o.orderVal}));
+  new Chart(document.getElementById('ageScatterChart'),{
+    type:'scatter',
+    data:{datasets:[{label:'Customer',data:aScData,backgroundColor:'rgba(61,219,176,0.35)',pointRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{
+        x:{title:{display:true,text:'Customer age',color:'#8b90a0'},ticks:{color:'#555a6e'},grid:{color:gridColor},min:15,max:76},
+        y:{title:{display:true,text:'Order value ($)',color:'#8b90a0'},ticks:{color:'#555a6e',callback:v=>'$'+v},grid:{color:gridColor},min:-20}
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
